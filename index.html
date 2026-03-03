@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Camera</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/body-pix"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface"></script>
+
+<style>
+body{
+  margin:0;
+  background:black;
+  color:white;
+  font-family:sans-serif;
+  text-align:center;
+}
+
+video, canvas{
+  width:100%;
+  max-width:500px;
+  border-radius:20px;
+  margin-top:10px;
+}
+
+button{
+  padding:12px 20px;
+  margin:10px;
+  border:none;
+  border-radius:10px;
+  background:#00ffcc;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h2>AI Camera</h2>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<br>
+
+<button onclick="capture()">📸 Capture</button>
+<button onclick="autoEnhance()">🤖 Auto Enhance</button>
+<button onclick="blurBackground()">🌫 Blur BG</button>
+<button onclick="download()">⬇ Download</button>
+
+<script>
+
+let video = document.getElementById("video");
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+  video.srcObject = stream;
+});
+
+function capture(){
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video,0,0);
+}
+
+function autoEnhance(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+
+  for(let i=0;i<data.length;i+=4){
+    data[i] = data[i]*1.1;
+    data[i+1] = data[i+1]*1.1;
+    data[i+2] = data[i+2]*1.1;
+  }
+
+  ctx.putImageData(imageData,0,0);
+}
+
+async function blurBackground(){
+  const net = await bodyPix.load();
+  const segmentation = await net.segmentPerson(canvas);
+
+  const blurred = bodyPix.blurBodyPart(
+    canvas,
+    segmentation,
+    10
+  );
+
+  ctx.drawImage(blurred,0,0);
+}
+
+function download(){
+  let link = document.createElement("a");
+  link.download = "photo.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+</script>
+
+</body>
+</html>
